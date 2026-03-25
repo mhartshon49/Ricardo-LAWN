@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Electric Lawn Rush</title>
+
+    <!-- React -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+
+    <!-- Babel (lets browser understand JSX) -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+      html, body {
+        margin: 0;
+        padding: 0;
+        font-family: Arial, sans-serif;
+        background: #22c55e;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+
+    <!-- PASTE THE GAME CODE BELOW -->
+    <script type="text/babel">
+import { useState, useEffect, useRef } from "react";
+import { Button } from "@/components/ui/button";
+
+/*
+ ELECTRIC LAWN RUSH — MULTIPLAYER RACE MODE + SHARE LINK
+ ELECTRIC LAWN RUSH — MULTIPLAYER RACE MODE + SHARE LINK
+ Added:
+ • Shareable game link using URL parameters
+ • Web Share API support (mobile + desktop fallback)
+ • Encodes race mode, difficulty, and language
+ • Shareable game link using URL parameters
+ • Web Share API support (mobile + desktop fallback)
+ • Encodes race mode, difficulty, and language
+*/
+
+export default function ElectricLawnRush() {
+  const LEVELS = {
+    easy: { time: 40, drain: 0.5, obstacles: 1 },
+    medium: { time: 30, drain: 1, obstacles: 2 },
+    hard: { time: 20, drain: 1.5, obstacles: 3 }
+  };
+
+  const SIDES = ["top", "right", "bottom", "left"];
+
+  /* READ SHARE PARAMS */
+  const params = new URLSearchParams(typeof window !== "undefined" ? window.location.search : "");
+  const sharedLevel = params.get("level") || "medium";
+  const sharedLang = params.get("lang") || "en";
+
+
+  const [language, setLanguage] = useState(sharedLang);
+  /* READ SHARE PARAMS */
+  const [level, setLevel] = useState(sharedLevel);
+  const params = new URLSearchParams(typeof window !== "undefined" ? window.location.search : "");
+  const sharedLevel = params.get("level") || "medium";
+  const sharedLang = params.get("lang") || "en";
+
+
+  const [language, setLanguage] = useState(sharedLang);
+  const [level, setLevel] = useState(sharedLevel);
+  const [timeLeft, setTimeLeft] = useState(LEVELS[level].time);
+
+  // multiplayer state
+  const [activePlayer, setActivePlayer] = useState(0);
+  const [activePlayer, setActivePlayer] = useState(0);
+  const [scores, setScores] = useState([0, 0]);
+
+  const [battery, setBattery] = useState(100);
+  const [cuts, setCuts] = useState({ top: false, right: false, bottom: false, left: false });
+  const [running, setRunning] = useState(false);
+  const [winner, setWinner] = useState(null);
+  const [obstacles, setObstacles] = useState({});
+  const [winner, setWinner] = useState(null);
+  const [obstacles, setObstacles] = useState({});
+  const audioCtxRef = useRef(null);
+  const mowerOscRef = useRef(null);
+
+  const TEXT = {
+    en: {
+      title: "Electric Lawn Rush — Race Mode",
+      subtitle: "Two players race to finish the lawn!",
+      start: "Start Race",
+      share: "Share Game",
+      share: "Share Game",
+      time: "Time",
+      battery: "Battery",
+      turn: "Turn",
+      p1: "Player 1",
+      p2: "Player 2",
+      win: "wins the race!",
+      fail: "⏱️ Time's up!"
+    },
+    es: {
+      title: "Carrera del Jardín Eléctrico — Modo Carrera",
+      subtitle: "¡Dos jugadores compiten por terminar primero!",
+      start: "Iniciar carrera",
+      share: "Compartir juego",
+      share: "Compartir juego",
+      time: "Tiempo",
+      battery: "Batería",
+      turn: "Turno",
+      p1: "Jugador 1",
+      p2: "Jugador 2",
+      win: "¡gana la carrera!",
+      fail: "⏱️ Se acabó el tiempo"
+    }
+  };
+
+  /* TIMER */
+  useEffect(() => {
+    if (!running) return;
+    if (timeLeft <= 0 || battery <= 0) {
+      stopMower();
+      setRunning(false);
+      return;
+    }
+    const t = setTimeout(() => {
+      setTimeLeft(v => v - 1);
+      setBattery(b => Math.max(0, b - LEVELS[level].drain));
+    }, 1000);
+    return () => clearTimeout(t);
+  }, [running, timeLeft, battery, level]);
+
+  /* AUDIO */
+  const startMower = () => {
+    audioCtxRef.current = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = audioCtxRef.current.createOscillator();
+    const gain = audioCtxRef.current.createGain();
+    osc.type = "sawtooth";
+    osc.frequency.value = 110;
+    gain.gain.value = 0.08;
+    osc.connect(gain).connect(audioCtxRef.current.destination);
+    osc.start();
+    mowerOscRef.current = osc;
+  };
+
+  const stopMower = () => { mowerOscRef.current?.stop(); audioCtxRef.current?.close(); };
+
+  /* SHARE LINK */
+  const shareGame = async () => {
+    const url = `${window.location.origin}${window.location.pathname}?level=${level}&lang=${language}`;
+    if (navigator.share) {
+      await navigator.share({
+        title: TEXT[language].title,
+        text: "Race me in Electric Lawn Rush!",
+  /* SHARE LINK */
+        url
+  const shareGame = async () => {
+      });
+    const url = `${window.location.origin}${window.location.pathname}?level=${level}&lang=${language}`;
+    } else {
+    if (navigator.share) {
+      await navigator.clipboard.writeText(url);
+      await navigator.share({
+      alert("Link copied to clipboard!
+        title: TEXT[language].title,
+" + url);
+        text: "Race me in Electric Lawn Rush!",
+    }
+        url
+  };
+      });
+    } else {
+      await navigator.clipboard.writeText(url);
+      alert("Link copied to clipboard!
+" + url);
+    }
+  };
+  /* SETUP */
+  const placeObstacles = () => {
+    const count = LEVELS[level].obstacles;
+    const shuffled = [...SIDES].sort(() => 0.5 - Math.random()).slice(0, count);
+    const map = {};
+    shuffled.forEach(s => {
+      map[s] = Math.random() > 0.5 ? { type: 'rock' } : { type: 'hose', clears: 2 };
+    });
+    return map;
+  };
+
+  const startGame = () => {
+    setCuts({ top: false, right: false, bottom: false, left: false });
+    setScores([0, 0]);
+    setBattery(100);
+    setActivePlayer(0);
+    setWinner(null);
+    setTimeLeft(LEVELS[level].time);
+    setObstacles(placeObstacles());
+    setRunning(true);
+    startMower();
+  };
+
+  /* CUT LOGIC */
+  /* CUT LOGIC */
+  const cut = (side) => {
+    if (!running || cuts[side] || winner !== null) return;
+    const ob = obstacles[side];
+
+    if (!ob) {
+      setCuts(c => ({ ...c, [side]: true }));
+      setScores(s => {
+        const n = [...s];
+        n[activePlayer] += 250;
+        return n;
+      });
+    }
+
+    const done = Object.values({ ...cuts, [side]: !ob }).every(Boolean);
+    const done = Object.values({ ...cuts, [side]: !ob }).every(Boolean);
+    if (done) {
+      setWinner(activeP      setRunning(false);
+      stopMower();
+      return;
+    }
+
+    setActivePlayer(p => (p === 0 ? 1 : 0));
+  };
+
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-green-300 to-emerald-600 flex items-center justify-center p-4">
+      <div className="bg-white rounded-2xl shadow-xl p-5 max-w-md w-full space-y-4">
+        <h1 className="text-2xl font-bold text-green-700">{TEXT[language].title}</h1>
+        <p className="text-sm text-gray-600">{TEXT[language].subtitle}</p>
+
+        <div className="flex gap-2">
+          <select value={language} onChange={e => setLanguage(e.target.value)} className="border rounded px-2">
+            <option value="en">EN</option><option value="es">ES</option>
+          </select>
+          <select value={level} onChange={e => setLevel(e.target.value)} className="border rounded px-2">
+            <option value="easy">Easy</option><option value="med          <Button onClick={shareGame} className="bg-indigo-500">🔗</Button>ium">Medium</opt          </select>
+          <Button onClick={shareGame} className="bg-indigo-500">🔗</Button>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2 text-sm font-semibold">
+          <div className={`p-2 rounded ${activePlayer===0?'bg-green-100':''}`}>{TEXT[language].p1}: {          <div className={`p-2 rounded ${activePlayer===1?'bg-green-100':''}`}>{TEXT[language].p2}: {scores[1]}</div>
+        </div>
+
+        <div className="grid grid-cols-3 text-center text-sm font-semibold">
+          <div>{TEXT[language].time}: {timeLeft}s</div>
+          <div>{TEXT[l          <div>{TEXT[language].turn}: {activePlayer===0?TEXT[language].p1:TEXT[language].p2}</div>
+    
+        <div className="grid grid-cols-2 gap-2">
+          {S            <Button key={s} disabled={!running} onClick={() => cut(s)} className="capitalize bg-green-600">Cut {s}</Button>IDES.map(s => (
+            <Button key={s} disabled={!running} onClick={() => cut(s)} className="capitalize bg-green-600">Cut {s}</Button>
+          ))}
+        </div>
+
+        <Button onClick={startGame} className="w-full bg-blue-600">{TEXT[language].start}</Button>
+        {winner!==null && (
+          <div className="text-green-700 font-bold text-center">
+            {(winner===0?TEXT[language].p1:TEXT[language].p2)} {TEXT[language].win}
+          </div>
+        )}
+        {winner===null && !running && timeLeft<=0 && (
+          <div className="text-red-600 text-center font-bold">{TEXT[language].fail}</div>
+        )}
+      </div>
+    </div>
+  );
+}
